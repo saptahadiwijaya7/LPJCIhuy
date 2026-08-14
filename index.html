@@ -80,10 +80,10 @@
   .rowctrl button{border:0;background:transparent;color:#c8102e;font-size:16px;cursor:pointer;
     line-height:1;padding:2px 4px;border-radius:6px}
   .rowctrl .delbtn:hover{background:#fde7ea}
-  .rowctrl .multbtn{font-size:14px;font-weight:800}
-  .rowctrl .multbtn.on{color:#0b57d0;background:#e8f0fe}
-  .rowctrl .multbtn.off{color:#9aa4b0;background:transparent;text-decoration:line-through}
-  .rowctrl .multbtn:hover{filter:brightness(.95)}
+  .rowctrl .multbtn{font-size:15px}
+  .rowctrl .multbtn.on{opacity:1;background:#e8f0fe}
+  .rowctrl .multbtn.off{opacity:.4;filter:grayscale(1);background:transparent}
+  .rowctrl .multbtn:hover{background:#e8f0fe}
   #report input.in-tot[readonly]{cursor:default}
   .sumrow td{font-weight:700}
   .sumrow .sumlbl{text-align:center}
@@ -191,7 +191,15 @@
   <input type="file" id="loadJson" accept="application/json" onchange="loadDraft(event)">
   <button class="btn" onclick="resetAll()">↺ Reset</button>
   <div class="spacer"></div>
-  <button class="primary btn" onclick="exportPDF()">⬇️ Export PDF + Lampiran</button>
+  <button class="primary btn" onclick="exportPDF()">⬇️ Export Normal</button>
+  <div class="dd">
+    <button class="primary btn" onclick="toggleDD(this)">🗜️ Export Kompres</button>
+    <div class="dd-menu" style="right:0;left:auto">
+      <button onclick="exportPDF({maxSide:2000,quality:0.82,label:'Ringan'});closeDD()">🪶 Ringan <span class="soon">±2000px · kualitas tinggi</span></button>
+      <button onclick="exportPDF({maxSide:1500,quality:0.62,label:'Sedang'});closeDD()">📉 Sedang <span class="soon">±1500px · seimbang</span></button>
+      <button onclick="exportPDF({maxSide:1000,quality:0.5,label:'Kuat'});closeDD()">🗜️ Kuat <span class="soon">±1000px · paling kecil</span></button>
+    </div>
+  </div>
 </div>
 
 <div class="wrap">
@@ -273,7 +281,7 @@
         </tr>
         <tr class="sumrow">
           <td class="sumlbl" colspan="5">Saldo Akhir</td>
-          <td class="money" id="saldoAkhir">0.00 [1]</td>
+          <td class="money" id="saldoAkhir">0.00</td>
         </tr>
       </tfoot>
     </table>
@@ -286,7 +294,7 @@
     </div>
 
     <div class="foot">
-      <b>[1]</b> Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.<br>
+      Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.<br>
       Jika Saldo Akhir (-) maka Finance Team akan reimburse saldo tersebut ke rekening pic terkait.
     </div>
   </div>
@@ -352,7 +360,7 @@ function rowTemplate(id){
     <td style="position:relative">
       <input class="in-tot money" readonly tabindex="-1" placeholder="">
       <span class="rowctrl" style="position:absolute;right:-58px;top:50%;transform:translateY(-50%);display:flex;gap:2px">
-        <button class="multbtn on" title="Perkalian Satuan × Harga: AKTIF" onclick="toggleMult(${id})">×</button>
+        <button class="multbtn on" title="Perkalian Satuan × Harga: AKTIF" onclick="toggleMult(${id})">🧮</button>
         <button class="delbtn" title="Hapus baris" onclick="removeRow(${id})">✕</button>
       </span>
     </td>
@@ -442,7 +450,7 @@ function recalc(){
   document.getElementById('totalRealisasi').textContent = fmt(total);
   const nominal = parseNum(document.getElementById('nominal').value);
   const saldo = nominal - total;
-  document.getElementById('saldoAkhir').textContent = fmt(saldo) + ' [1]';
+  document.getElementById('saldoAkhir').textContent = fmt(saldo);
   autosave();
 }
 
@@ -832,13 +840,13 @@ function drawLPJ(page, F, FB, rgb, d){
 
   // ---- Footnote ----
   const fnTop=boxTop+boxH+16;
-  text('[1] Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.',L,fnTop,8.5,F);
+  text('Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.',L,fnTop,8.5,F);
   text('Jika Saldo Akhir (-) maka Finance Team akan reimburse saldo tersebut ke rekening pic terkait.',L,fnTop+13,8.5,F);
 }
 
-async function exportPDF(){
+async function exportPDF(compress){
   if(typeof PDFLib==='undefined'){ toast('Library PDF belum termuat'); return; }
-  toast('Menyiapkan PDF…');
+  toast(compress ? ('Menyiapkan PDF (kompres '+compress.label+')…') : 'Menyiapkan PDF…');
   try{
     const {PDFDocument, StandardFonts, rgb, degrees} = PDFLib;
     const pdf = await PDFDocument.create();
@@ -866,26 +874,52 @@ async function exportPDF(){
         }catch(e){ addTextPage(pdf,A4P,F,'Lampiran '+idx+' ('+a.name+') gagal digabung: '+e.message); }
       } else {
         // lampiran gambar: halaman ngepas ukuran/aspek gambar aslinya (tanpa bingkai/caption)
-        let img;
-        if(a.rot){ img = await pdf.embedPng(await rotatedImageDataURL(a)); }
-        else if(a.type==='image/png') img = await pdf.embedPng(buf);
-        else if(a.type==='image/jpeg'||a.type==='image/jpg'){ try{ img=await pdf.embedJpg(buf);}catch(e){ img=await convertToPng(pdf,a);} }
-        else img = await convertToPng(pdf,a);
-        const maxSide=1200; // batasi ukuran titik halaman biar wajar; resolusi gambar tetap penuh
-        const s=Math.min(1, maxSide/Math.max(img.width,img.height));
-        const pw=Math.max(1,img.width*s), ph=Math.max(1,img.height*s);
+        let img, pw, ph;
+        if(compress){
+          // turunkan resolusi + re-encode JPEG → ukuran file jauh lebih kecil
+          const c = await renderImageCanvas(a, compress.maxSide);
+          img = await pdf.embedJpg(c.toDataURL('image/jpeg', compress.quality));
+          pw = img.width; ph = img.height;
+        } else {
+          if(a.rot){ img = await pdf.embedPng(await rotatedImageDataURL(a)); }
+          else if(a.type==='image/png') img = await pdf.embedPng(buf);
+          else if(a.type==='image/jpeg'||a.type==='image/jpg'){ try{ img=await pdf.embedJpg(buf);}catch(e){ img=await convertToPng(pdf,a);} }
+          else img = await convertToPng(pdf,a);
+          const maxSide=1200; // batasi ukuran titik halaman biar wajar; resolusi gambar tetap penuh
+          const s=Math.min(1, maxSide/Math.max(img.width,img.height));
+          pw=Math.max(1,img.width*s); ph=Math.max(1,img.height*s);
+        }
         const page = pdf.addPage([pw,ph]);
         page.drawImage(img,{x:0,y:0,width:pw,height:ph});
       }
     }
 
     const bytes = await pdf.save();
-    const fname = baseFileName()+'.pdf';
+    const fname = baseFileName()+(compress?('-kompres-'+compress.label):'')+'.pdf';
     downloadBytes(bytes, fname);
-    toast('PDF selesai: '+fname);
+    const mb=bytes.length/1048576;
+    const szTxt = mb>=1 ? mb.toFixed(1)+' MB' : Math.round(bytes.length/1024)+' KB';
+    let msg='PDF selesai: '+fname+' ('+szTxt+')';
+    if(compress && mb>25) msg+=' — ⚠️ masih >25MB, kemungkinan ada lampiran PDF yang tak bisa dikompres';
+    toast(msg);
   }catch(err){
     console.error(err); toast('Gagal membuat PDF: '+err.message);
   }
+}
+/* render gambar (dengan rotasi) ke canvas, di-downscale ke maxSide untuk kompresi */
+async function renderImageCanvas(a, maxSide){
+  const url=URL.createObjectURL(a.file);
+  const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url;});
+  const w=img.naturalWidth||1, h=img.naturalHeight||1, deg=(a.rot||0)%360;
+  let bw=w, bh=h; if(deg===90||deg===270){ bw=h; bh=w; }
+  const s = maxSide ? Math.min(1, maxSide/Math.max(bw,bh)) : 1;
+  const cw=Math.max(1,Math.round(bw*s)), ch=Math.max(1,Math.round(bh*s));
+  const c=document.createElement('canvas'); c.width=cw; c.height=ch;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cw,ch);
+  ctx.translate(cw/2,ch/2); ctx.scale(s,s); ctx.rotate(deg*Math.PI/180); ctx.drawImage(img,-w/2,-h/2);
+  URL.revokeObjectURL(url);
+  return c;
 }
 function addTextPage(pdf,size,F,txt){
   const p=pdf.addPage(size); p.drawText(String(txt),{x:24,y:size[1]-40,size:11,font:F});

@@ -80,10 +80,10 @@
   .rowctrl button{border:0;background:transparent;color:#c8102e;font-size:16px;cursor:pointer;
     line-height:1;padding:2px 4px;border-radius:6px}
   .rowctrl .delbtn:hover{background:#fde7ea}
-  .rowctrl .multbtn{font-size:15px}
-  .rowctrl .multbtn.on{opacity:1;background:#e8f0fe}
-  .rowctrl .multbtn.off{opacity:.4;filter:grayscale(1);background:transparent}
-  .rowctrl .multbtn:hover{background:#e8f0fe}
+  .rowctrl .multbtn{font-size:14px;font-weight:800}
+  .rowctrl .multbtn.on{color:#0b57d0;background:#e8f0fe}
+  .rowctrl .multbtn.off{color:#9aa4b0;background:transparent;text-decoration:line-through}
+  .rowctrl .multbtn:hover{filter:brightness(.95)}
   #report input.in-tot[readonly]{cursor:default}
   .sumrow td{font-weight:700}
   .sumrow .sumlbl{text-align:center}
@@ -273,7 +273,7 @@
         </tr>
         <tr class="sumrow">
           <td class="sumlbl" colspan="5">Saldo Akhir</td>
-          <td class="money" id="saldoAkhir">0.00</td>
+          <td class="money" id="saldoAkhir">0.00 [1]</td>
         </tr>
       </tfoot>
     </table>
@@ -286,7 +286,7 @@
     </div>
 
     <div class="foot">
-      Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.<br>
+      <b>[1]</b> Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.<br>
       Jika Saldo Akhir (-) maka Finance Team akan reimburse saldo tersebut ke rekening pic terkait.
     </div>
   </div>
@@ -352,7 +352,7 @@ function rowTemplate(id){
     <td style="position:relative">
       <input class="in-tot money" readonly tabindex="-1" placeholder="">
       <span class="rowctrl" style="position:absolute;right:-58px;top:50%;transform:translateY(-50%);display:flex;gap:2px">
-        <button class="multbtn on" title="Perkalian Satuan × Harga: AKTIF" onclick="toggleMult(${id})">🧮</button>
+        <button class="multbtn on" title="Perkalian Satuan × Harga: AKTIF" onclick="toggleMult(${id})">×</button>
         <button class="delbtn" title="Hapus baris" onclick="removeRow(${id})">✕</button>
       </span>
     </td>
@@ -442,7 +442,7 @@ function recalc(){
   document.getElementById('totalRealisasi').textContent = fmt(total);
   const nominal = parseNum(document.getElementById('nominal').value);
   const saldo = nominal - total;
-  document.getElementById('saldoAkhir').textContent = fmt(saldo);
+  document.getElementById('saldoAkhir').textContent = fmt(saldo) + ' [1]';
   autosave();
 }
 
@@ -832,7 +832,7 @@ function drawLPJ(page, F, FB, rgb, d){
 
   // ---- Footnote ----
   const fnTop=boxTop+boxH+16;
-  text('Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.',L,fnTop,8.5,F);
+  text('[1] Jika Saldo Akhir (+) maka pic terkait perlu mengembalikan sisa saldo tersebut pada Finance Team.',L,fnTop,8.5,F);
   text('Jika Saldo Akhir (-) maka Finance Team akan reimburse saldo tersebut ke rekening pic terkait.',L,fnTop+13,8.5,F);
 }
 
